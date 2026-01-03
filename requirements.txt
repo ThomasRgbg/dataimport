@@ -1,7 +1,8 @@
 influxdb-client
 
 # grid-tibber
-pyTibber
+gql==3.5.0
+pyTibber==0.33.1
 
 # solcast
 pysolcast
