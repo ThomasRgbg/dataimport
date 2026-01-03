@@ -1,3 +1,4 @@
+import tibber.const
 import asyncio
 
 import aiohttp
@@ -12,7 +13,7 @@ class get_tibber_data:
         self.apikey = apikey
         self.influxdb = influxdb
 
-        self.power_average_seconds = 10
+        self.power_average_seconds = 30
         self.power_average_count = 0
         self.power_average = 0
         self.power_average_start_timestamp = datetime.datetime.now()
@@ -20,7 +21,7 @@ class get_tibber_data:
         self.power_sum_count = 0
 
     def _callback(self, pkg):
-
+        # print("Call _callback")
         data = pkg.get("data")
         if data is None:
             print("No Callback data none")
@@ -57,32 +58,34 @@ class get_tibber_data:
         
     async def main(self):
         async with aiohttp.ClientSession() as session:
-            tibber_connection = tibber.Tibber(self.apikey, websession=session, user_agent="my_pyTibber_useage")
+            tibber_connection = tibber.Tibber(self.apikey, websession=session, user_agent="MyTibberscript/0.0")
             await tibber_connection.update_info()
             print(tibber_connection.name)
-            home = tibber_connection.get_homes()[0]
-            print(dir(home))
-            await home.update_info()
+            home = tibber_connection.get_homes(only_active=True)[0]
             await home.update_info_and_price_info()
-            #if not home.rt_subscription_running:
-            await home.rt_subscribe(self._callback)
 
-            await asyncio.sleep(10)
+            print(home.home_id)
+            print(home.name)
+
+
+            if not home.rt_subscription_running:
+                await home.rt_subscribe(self._callback)
+
+            await asyncio.sleep(1)
 
             while(True):
-                
                 await home.update_info_and_price_info()
 
-                print(dir(home))
-                print(home.home_id)
-                # print(home.has_real_time_consumption)
+                #print(dir(home))
+                #print(home.home_id)
+                #print(home.has_real_time_consumption)
                 # print(home.current_price_info)
 
                 prices = home.price_total
 
                 for timestamp in prices:
                     dt_timestamp = dateutil.parser.parse(timestamp)
-                    # print("{0} - {1}".format(dt_timestamp, prices[timestamp]))
+                    print("{0} - {1}".format(dt_timestamp, prices[timestamp]))
 
                     self.influxdb.write_sensordata("grid_tibber", "price_total", prices[timestamp] , dt_timestamp)
 
