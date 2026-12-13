@@ -61,7 +61,7 @@ class get_tibber_data:
             tibber_connection = tibber.Tibber(self.apikey, websession=session, user_agent="MyTibberscript/0.0")
             await tibber_connection.update_info()
             print(tibber_connection.name)
-            home = tibber_connection.get_homes(only_active=True)[0]
+            home = tibber_connection.get_homes(only_active=False)[1]
             await home.update_info_and_price_info()
 
             print(home.home_id)
